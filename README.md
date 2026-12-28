@@ -15,6 +15,9 @@ Structured product, UX, and branding audit for mobile or web apps across 5 evide
 ### `ios-makefile-setup`
 Set up a lean, zero-redundancy `Makefile` with 1-letter aliases (`h`, `i`, `g`, `b`, `t`, `c`) and composable combinations (`ig`, `cg`, `cig`, `bt`) for iOS (Tuist or Xcode) projects, keeping `clean` strictly repo-local (never running global `tuist clean`).
 
+### `swiftui-tap-target-hygiene`
+Prevent dead tap areas in SwiftUI buttons, disclosure toggles, and list rows by enforcing full-row `.contentShape(Rectangle())`, `.frame(maxWidth: .infinity)`, and Apple HIG touch targets.
+
 ## Installation
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI:
