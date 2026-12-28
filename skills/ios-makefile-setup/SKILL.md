@@ -1,6 +1,6 @@
 ---
 name: ios-makefile-setup
-description: "Set up a lean, zero-redundancy Makefile with short aliases and composable combinations for iOS (Tuist or Xcode) projects without touching global caches."
+description: "Set up a lean, zero-redundancy Makefile with short aliases and composable combinations whenever creating a new iOS (Tuist or Xcode) project or auditing an existing one, without touching global caches."
 ---
 
 # iOS Makefile Setup
@@ -8,7 +8,8 @@ description: "Set up a lean, zero-redundancy Makefile with short aliases and com
 Create a concise, daily-driver `Makefile` with 1-letter aliases and composable combinations for iOS projects (Tuist or plain Xcode).
 
 ## When to Use
-- Setting up developer workflow shortcuts (`make ig`, `make b`, `make t`, `make cig`) in a new or existing iOS repo.
+- **Whenever creating/scaffolding a new iOS project** (always include `Makefile` in the initial setup).
+- Setting up developer workflow shortcuts (`make ig`, `make b`, `make t`, `make cig`) in an existing iOS repo.
 - Auditing and trimming bloated or redundant targets from an existing iOS `Makefile`.
 
 ## 1. Inspect the Project First
