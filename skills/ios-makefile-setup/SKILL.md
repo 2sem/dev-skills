@@ -24,6 +24,7 @@ Before writing `Makefile`, check the repository to fill in exact project values:
 - **No synonym targets**: Avoid aliases that duplicate combinations (e.g. skip `setup`/`s` when `ig` exists; skip `reset`/`r` when `cig` exists).
 - **Skip one-off targets**: Leave out rarely run scripts (icon/screenshot generators, CI-automated metadata uploads) unless explicitly requested.
 - **Tuist `build` before/after `test`**: `tuist test` regenerates the workspace for tests only, so `build` should always run `tuist generate --no-open` immediately before `tuist xcodebuild build ... CODE_SIGNING_ALLOWED=NO`.
+- **Resolve `tuist` safely for macOS GNU Make 3.81**: `make` runs non-login `/bin/sh` (and GNU Make 3.81 fast-path `execvp` ignores `export PATH`), so `~/.zshrc`'s `mise activate` is not loaded. Resolve `TUIST` to an absolute path searching `~/.local/share/mise/shims`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, falling back to `<mise> exec -- tuist`.
 - **Real tabs**: Every recipe line must be indented with a literal tab (`\t`), and every target/alias/combination must be listed in `.PHONY`.
 
 ## 3. Standard Targets & Shortcuts (Tuist iOS)
@@ -50,6 +51,19 @@ For **plain Xcode (non-Tuist)** projects, omit `install`, `generate`, `ig`, `cg`
 ```makefile
 .DEFAULT_GOAL := help
 
+export PATH := $(PATH):$(HOME)/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$(HOME)/.local/bin
+TUIST_BIN   := $(shell PATH="$(PATH)" command -v tuist 2>/dev/null)
+MISE_BIN    := $(shell PATH="$(PATH)" command -v mise 2>/dev/null)
+ifeq ($(strip $(TUIST_BIN)),)
+  ifneq ($(strip $(MISE_BIN)),)
+    TUIST = "$(MISE_BIN)" exec -- tuist
+  else
+    TUIST = tuist
+  endif
+else
+  TUIST = "$(TUIST_BIN)"
+endif
+
 SCHEME      := <AppScheme>
 TEST_SCHEME := <UnitTestScheme>
 WORKSPACE   := <WorkspaceName>.xcworkspace
@@ -74,17 +88,17 @@ help:
 	@printf "  %-10s %s\n" "bt"  "build + test"
 
 install:
-	tuist install
+	$(TUIST) install
 
 generate:
-	tuist generate
+	$(TUIST) generate
 
 build:
-	tuist generate --no-open
-	tuist xcodebuild build -workspace $(WORKSPACE) -scheme $(SCHEME) -destination '$(DESTINATION)' CODE_SIGNING_ALLOWED=NO
+	$(TUIST) generate --no-open
+	$(TUIST) xcodebuild build -workspace $(WORKSPACE) -scheme $(SCHEME) -destination '$(DESTINATION)' CODE_SIGNING_ALLOWED=NO
 
 test:
-	tuist test $(TEST_SCHEME) --no-selective-testing
+	$(TUIST) test $(TEST_SCHEME) --no-selective-testing
 
 clean:
 	rm -rf *.xcodeproj *.xcworkspace Derived Output Tuist/.build
