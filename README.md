@@ -12,6 +12,9 @@ Structured product, UX, and branding audit for mobile or web apps across 5 evide
 4. **Issues**: `P0/P1/P2` prioritized improvement points with file/screen locations and concrete fixes
 5. **Branding**: app icon, color/semantic tokens, dark-mode contrast, platform consistency, and Top 3 next actions
 
+### `ios-makefile-setup`
+Set up a lean, zero-redundancy `Makefile` with 1-letter aliases (`h`, `i`, `g`, `b`, `t`, `c`) and composable combinations (`ig`, `cg`, `cig`, `bt`) for iOS (Tuist or Xcode) projects, keeping `clean` strictly repo-local (never running global `tuist clean`).
+
 ## Installation
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI:
