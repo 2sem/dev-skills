@@ -51,8 +51,18 @@ For **plain Xcode (non-Tuist)** projects, omit `install`, `generate`, `ig`, `cg`
 ```makefile
 .DEFAULT_GOAL := help
 
-export PATH := $(HOME)/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$(HOME)/.local/bin:$(PATH)
-TUIST       := $(shell PATH="$(PATH)" command -v tuist 2>/dev/null || (PATH="$(PATH)" command -v mise >/dev/null 2>&1 && echo "$$(PATH="$(PATH)" command -v mise) exec -- tuist") || echo tuist)
+export PATH := $(PATH):$(HOME)/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$(HOME)/.local/bin
+TUIST_BIN   := $(shell PATH="$(PATH)" command -v tuist 2>/dev/null)
+MISE_BIN    := $(shell PATH="$(PATH)" command -v mise 2>/dev/null)
+ifeq ($(strip $(TUIST_BIN)),)
+  ifneq ($(strip $(MISE_BIN)),)
+    TUIST = "$(MISE_BIN)" exec -- tuist
+  else
+    TUIST = tuist
+  endif
+else
+  TUIST = "$(TUIST_BIN)"
+endif
 
 SCHEME      := <AppScheme>
 TEST_SCHEME := <UnitTestScheme>
