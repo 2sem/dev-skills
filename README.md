@@ -18,6 +18,9 @@ Set up a lean, zero-redundancy `Makefile` with 1-letter aliases (`h`, `i`, `g`, 
 ### `swiftui-tap-target-hygiene`
 Prevent dead tap areas in SwiftUI buttons, disclosure toggles, and list rows by enforcing full-row `.contentShape(Rectangle())`, `.frame(maxWidth: .infinity)`, and Apple HIG touch targets.
 
+### `branch-naming-no-ai-prefix`
+Git branch naming convention that forbids including agent or AI service names (e.g. `devin/`, `claude/`, `codex/`, `copilot/`, `ai/`) in branch names, using clean conventional names like `feat/<slug>` or `fix/<slug>` instead.
+
 ## Installation
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI:
