@@ -21,6 +21,12 @@ Prevent dead tap areas in SwiftUI buttons, disclosure toggles, and list rows by 
 ### `branch-naming-no-ai-prefix`
 Git branch naming convention that forbids including agent or AI service names (e.g. `devin/`, `claude/`, `codex/`, `copilot/`, `ai/`) in branch names, using clean conventional names like `feat/<slug>` or `fix/<slug>` instead.
 
+### `ios-privacy-manifest-hygiene`
+Author and semantically validate iOS `PrivacyInfo.xcprivacy` files per Apple TN3181 (`NSPrivacyTracking` / `NSPrivacyTrackingDomains` invariants, SDK manifest separation, and pre-archive validation) to prevent App Store Connect `ITMS-91064` and `ITMS-91056` rejections.
+
+### `ios-xcode-cloud-tuist-fastlane`
+Set up Xcode Cloud (`ci_post_clone.sh` + `ci_post_xcodebuild.sh`) and a metadata-only Fastlane `setup_store` lane (`skip_binary_upload: true`) for Tuist + `mise` iOS projects, documenting workflow gotchas and secret handling.
+
 ## Installation
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI:
