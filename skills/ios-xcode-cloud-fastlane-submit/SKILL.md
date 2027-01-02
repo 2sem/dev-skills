@@ -23,7 +23,9 @@ Use Xcode Cloud to build, archive, and upload iOS builds to App Store Connect, a
 For Tuist projects on Xcode Cloud:
 - Install pinned tools via `mise` (`mise install` → `mise x -- tuist ...`).
 - Decrypt `git-secret` files only when `GPG_PRIVATE_KEY` (base64) and `GPG_PRIVATE_PWD` are present, so Build & Test workflows without release secrets still pass cleanly.
-- **Work around Xcode Cloud `-25308` (`errSecInteractionNotAllowed`)**: `tuist registry login` / `swift package-registry login` fails against Xcode Cloud's locked default keychain. Create an ephemeral unlocked keychain, set it as default during `tuist registry login` + `tuist install`, and restore the prior keychain + delete the temporary keychain in a `trap cleanup EXIT`.
+- **Work around Xcode Cloud `-25308` (`errSecInteractionNotAllowed`)**: `tuist registry login` / `swift package-registry login` fails against Xcode Cloud's locked default keychain. Create an ephemeral unlocked keychain, prepend it to the search list (preserving existing signing keychains) and set it as default during `tuist registry login` + `tuist install`.
+  - **Tuist-integrated packages** (resolved inside `ci_post_clone.sh` by `tuist install`): restore the prior keychain and delete the temporary keychain in `trap cleanup EXIT`.
+  - **Xcode-managed registry packages** (resolved by Xcode after `ci_post_clone.sh` exits): keep the unlocked keychain alive through `xcodebuild` (clean up on failure with `trap cleanup ERR` in `ci_post_clone.sh`, and restore/delete the keychain in `ci_scripts/ci_post_xcodebuild.sh`).
 
 ```bash
 #!/usr/bin/env bash
@@ -68,6 +70,9 @@ cleanup() {
   fi
   security delete-keychain "$TMP_KEYCHAIN_PATH" >/dev/null 2>&1 || true
 }
+# Use EXIT when all registry packages resolve during `tuist install` below.
+# For Xcode-managed registry packages resolved after post-clone, use `trap cleanup ERR`
+# here and restore/delete $TMP_KEYCHAIN_PATH in `ci_scripts/ci_post_xcodebuild.sh`.
 trap cleanup EXIT
 
 security create-keychain -p "$TMP_KEYCHAIN_PWD" "$TMP_KEYCHAIN_PATH"
@@ -92,11 +97,12 @@ Ensure `chmod +x ci_scripts/ci_post_clone.sh` and validate with `bash -n ci_scri
 - `GPG_PRIVATE_KEY` (single-line base64: `gpg --export-secret-keys --armor <KEY_ID> | base64 | tr -d '\n'`) + `GPG_PRIVATE_PWD`: required for Archive/TestFlight workflows.
 
 ## 3. Fastlane Submit-Only Lane (`fastlane/Fastfile`)
-Add a `:submit` lane under `platform :ios` that skips binary upload and selects the already-uploaded `version` + `build_number`:
+Add a self-contained `:submit` lane under `platform :ios` that reads `PACKAGE_NAME` and `IOS_KEY_PATH` from the environment, skips binary upload, and selects the already-uploaded `version` + `build_number`:
 
 ```ruby
 lane :submit do |options|
-  loadiOSConfigs()
+  package_name = ENV.fetch("PACKAGE_NAME") { UI.user_error!("PACKAGE_NAME env var is required") }
+  api_key_path = ENV.fetch("IOS_KEY_PATH") { UI.user_error!("IOS_KEY_PATH env var is required") }
 
   version = options[:version]
   build_number = options[:build_number]
@@ -104,8 +110,8 @@ lane :submit do |options|
   UI.user_error!("build_number is required (e.g. build_number:7)") if build_number.nil? || build_number.to_s.empty?
 
   upload_to_app_store(
-    api_key_path: @api_key_path,
-    app_identifier: @package_name,
+    api_key_path: api_key_path,
+    app_identifier: package_name,
     app_version: version.to_s,
     build_number: build_number.to_s,
     skip_binary_upload: true,
@@ -115,6 +121,13 @@ lane :submit do |options|
     run_precheck_before_submit: false,
   )
 end
+```
+
+For local runs, pass the environment variables explicitly:
+
+```bash
+PACKAGE_NAME=com.example.app IOS_KEY_PATH=api-key.json \
+  fastlane ios submit version:2.5.1 build_number:7
 ```
 
 Validate with `ruby -c fastlane/Fastfile` (if Ruby is available locally).
@@ -159,9 +172,11 @@ jobs:
 
       - name: Checkout release metadata (if metadata_ref specified)
         if: ${{ inputs.metadata_ref != '' }}
+        env:
+          METADATA_REF: ${{ inputs.metadata_ref }}
         run: |
-          git fetch origin "${{ inputs.metadata_ref }}"
-          git checkout "FETCH_HEAD" -- fastlane/metadata
+          git fetch origin -- "$METADATA_REF"
+          git checkout --no-overlay FETCH_HEAD -- fastlane/metadata
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -178,10 +193,13 @@ jobs:
           printf '%s' "$IOS_API_KEY" | base64 --decode > "$IOS_KEY_PATH"
 
       - name: Submit build for App Store review
+        env:
+          APP_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           fastlane ios submit \
-            version:"${{ inputs.version }}" \
-            build_number:"${{ inputs.build_number }}"
+            "version:$APP_VERSION" \
+            "build_number:$BUILD_NUMBER"
 
       - name: Clean up API key
         if: always()
