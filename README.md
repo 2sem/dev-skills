@@ -21,6 +21,9 @@ Prevent dead tap areas in SwiftUI buttons, disclosure toggles, and list rows by 
 ### `branch-naming-no-ai-prefix`
 Git branch naming convention that forbids including agent or AI service names (e.g. `devin/`, `claude/`, `codex/`, `copilot/`, `ai/`) in branch names, using clean conventional names like `feat/<slug>` or `fix/<slug>` instead.
 
+### `ios-xcode-cloud-fastlane-submit`
+Hybrid iOS App Store release workflow: Xcode Cloud builds and uploads the binary (Tuist + ephemeral unlocked keychain fix for `-25308` + optional `git-secret`), and an `ubuntu-latest` GitHub Actions Fastlane workflow (`skip_binary_upload: true`) pulls release notes from the open `a.b.c` release branch and submits the already-uploaded build for review.
+
 ## Installation
 
 Install with the [`skills`](https://github.com/vercel-labs/skills) CLI:
